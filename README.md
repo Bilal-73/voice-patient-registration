@@ -51,7 +51,8 @@ layer (`app/service.py`), so a record saved by phone follows the same rules as o
   tools and backend.
 - **GPT-5.6 Luna through Vapi**: low latency and good tool calling. Change it with
   `VAPI_LLM_MODEL`. GPT-4.1 was avoided because OpenAI retires it on January 14, 2027.
-- **Deepgram Nova-3 (multilingual) and a Vapi multilingual voice**: allow switching to Spanish.
+- **Deepgram Flux (multilingual) and a Vapi multilingual voice**: Flux detects when a caller has
+  really finished, so the agent waits while they read out digits. Both allow switching to Spanish.
 - **FastAPI and Pydantic**: typed validation with errors per field, plus generated API docs.
 - **PostgreSQL in production, SQLite locally**: serverless functions have no persistent disk, so
   live records go to Neon Postgres. SQLAlchemy lets local development use SQLite.
