@@ -98,6 +98,8 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
         "transcriber": {"provider": "deepgram", "model": "nova-3", "language": "multi"},
         "voice": {"provider": "vapi", "voiceId": "Savannah", "version": 2, "language": "auto"},
         "server": server,
-        "serverMessages": ["tool-calls", "end-of-call-report"],
+        # status-update arrives as the call starts, which wakes a sleeping free-tier server
+        # before the first tool call needs it.
+        "serverMessages": ["status-update", "tool-calls", "end-of-call-report"],
         "maxDurationSeconds": 900,
     }
