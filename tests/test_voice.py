@@ -138,12 +138,21 @@ def test_start_over_clears_the_draft(client):
     assert client.get("/calls").json()["data"][0]["draft"] == {}
 
 
+def test_requests_without_a_call_id_are_kept_apart(client):
+    for _ in range(2):
+        body = {"message": {"type": "tool-calls", "toolCallList": [
+            {"id": "t1", "function": {"name": "validate_fields", "arguments": {"city": "Edison"}}}
+        ]}}
+        assert client.post("/vapi/webhook", json=body, headers=HEADERS).status_code == 200
+    assert len(client.get("/calls").json()["data"]) == 2
+
+
 def test_unknown_tool_does_not_crash(client):
     assert tool(client, "nope", {})["status"] == "error"
 
 
 def test_assistant_tools_match_handlers():
-    assistant = build_assistant("https://example.test/", "s", "gpt-4.1")
+    assistant = build_assistant("https://example.test/", "s", "gpt-5.6-luna")
     functions = [t for t in assistant["model"]["tools"] if t["type"] == "function"]
     assert {t["function"]["name"] for t in functions} == set(HANDLERS)
     assert assistant["server"]["url"] == "https://example.test/vapi/webhook"
