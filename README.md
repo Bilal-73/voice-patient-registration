@@ -5,7 +5,7 @@ database and available through a REST API.
 
 | | |
 |---|---|
-| Phone number | _add after running the setup script_ |
+| Phone number | +1 (732) 712-2465 |
 | API base URL | https://voice-patient-registration-six.vercel.app |
 | Dashboard | https://voice-patient-registration-six.vercel.app/dashboard |
 | Interactive API docs | https://voice-patient-registration-six.vercel.app/docs |
@@ -49,7 +49,8 @@ layer (`app/service.py`), so a record saved by phone follows the same rules as o
 
 - **Vapi**: handles telephony, speech and interruptions, leaving the time for the prompt,
   tools and backend.
-- **GPT-4.1 through Vapi**: chosen for tool calling. Change it with `VAPI_LLM_MODEL`.
+- **GPT-5.6 Luna through Vapi**: low latency and good tool calling. Change it with
+  `VAPI_LLM_MODEL`. GPT-4.1 was avoided because OpenAI retires it on January 14, 2027.
 - **Deepgram Nova-3 (multilingual) and a Vapi multilingual voice**: allow switching to Spanish.
 - **FastAPI and Pydantic**: typed validation with errors per field, plus generated API docs.
 - **PostgreSQL in production, SQLite locally**: serverless functions have no persistent disk, so
@@ -99,7 +100,7 @@ changing the prompt.
 | `VAPI_API_KEY` | local only | for setup | Creates the assistant and number |
 | `PUBLIC_BASE_URL` | local only | for setup | Deployed URL |
 | `VAPI_AREA_CODE` | local only | no | Preferred US area code |
-| `VAPI_LLM_MODEL` | local only | no | Defaults to `gpt-4.1` |
+| `VAPI_LLM_MODEL` | local only | no | Defaults to `gpt-5.6-luna` |
 | `DATABASE_URL` | server | no | Defaults to SQLite |
 | `API_KEY` | server | no | If set, `/patients` and `/calls` require `X-API-Key` |
 | `SEED_DEMO_DATA` | server | no | Adds two fictional patients to an empty database (default `true`) |
