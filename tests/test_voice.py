@@ -79,6 +79,11 @@ def test_invalid_values_reprompt_only_those_fields(client):
     assert "3 digits" in result["invalid_fields"]["phone_number"]
 
 
+def test_last_name_is_returned_as_letters_for_the_read_back(client):
+    result = tool(client, "validate_fields", {"last_name": "Davis"})
+    assert result["last_name_letters"] == "D, A, V, I, S"
+
+
 def test_nothing_is_saved_without_confirmation(client, jane):
     assert tool(client, "create_patient", jane)["status"] == "not_confirmed"
     assert tool(
@@ -155,4 +160,7 @@ def test_assistant_tools_match_handlers():
     assistant = build_assistant("https://example.test/", "s", "gpt-5.6-luna")
     functions = [t for t in assistant["model"]["tools"] if t["type"] == "function"]
     assert {t["function"]["name"] for t in functions} == set(HANDLERS)
+    for function in functions:
+        types = [message["type"] for message in function["messages"]]
+        assert types == ["request-start", "request-failed"]
     assert assistant["server"]["url"] == "https://example.test/vapi/webhook"
