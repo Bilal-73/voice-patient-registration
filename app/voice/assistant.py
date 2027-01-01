@@ -90,7 +90,6 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
         "model": {
             "provider": "openai",
             "model": model,
-            "temperature": 0.3,
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}],
             "tools": tools,
         },

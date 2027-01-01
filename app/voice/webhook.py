@@ -3,6 +3,7 @@
 import hmac
 import json
 import logging
+import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Body, Depends, Header
@@ -34,7 +35,9 @@ def vapi_webhook(
 ):
     message = payload.get("message") or {}
     call = message.get("call") or {}
-    call_id = call.get("id") or "unknown"
+    # Text chats have no call, so fall back to the chat id. Never share one id between callers.
+    chat = message.get("chat") or {}
+    call_id = call.get("id") or chat.get("id") or f"unidentified-{uuid.uuid4()}"
 
     if message.get("type") == "tool-calls":
         return {"results": [_answer(session, call_id, t) for t in message.get("toolCallList") or []]}
