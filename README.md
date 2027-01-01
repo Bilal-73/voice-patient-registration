@@ -6,9 +6,9 @@ database and available through a REST API.
 | | |
 |---|---|
 | Phone number | _add after running the setup script_ |
-| API base URL | _add after deploying_ |
-| Dashboard | `<API base URL>/dashboard` |
-| Interactive API docs | `<API base URL>/docs` |
+| API base URL | https://voice-patient-registration-six.vercel.app |
+| Dashboard | https://voice-patient-registration-six.vercel.app/dashboard |
+| Interactive API docs | https://voice-patient-registration-six.vercel.app/docs |
 
 Please use fictional details only. This demo is not HIPAA compliant.
 
