@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Patient registrations</title>
+<style>
+  :root { --ink:#17303a; --muted:#566c75; --line:#d5dfe2; --paper:#f4f7f7; --card:#fff; --accent:#0b6e6e; --warn:#8a4b08; --warn-bg:#fdf0dd; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.5 system-ui,sans-serif; }
+  main { max-width:1120px; margin:0 auto; padding:32px 20px 64px; }
+  header { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:end; justify-content:space-between; margin-bottom:24px; }
+  h1 { font-size:28px; line-height:1.2; margin:0; } h2 { font-size:20px; margin:40px 0 12px; }
+  p { margin:4px 0 0; color:var(--muted); }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; }
+  input,button { font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:inherit; }
+  button { cursor:pointer; background:var(--accent); border-color:var(--accent); color:#fff; }
+  :focus-visible { outline:3px solid #6cc; outline-offset:2px; }
+  .wrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:8px; }
+  table { width:100%; border-collapse:collapse; }
+  th,td { text-align:left; padding:12px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:14px; color:var(--muted); font-weight:600; white-space:nowrap; } tr:last-child td { border-bottom:0; }
+  td small { display:block; color:var(--muted); font-size:14px; } .nowrap { white-space:nowrap; }
+  details { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin-bottom:8px; }
+  summary { cursor:pointer; } pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; margin:12px 0 0; }
+  .tag { font-size:14px; padding:2px 8px; border-radius:4px; background:#dff0ee; color:#07504f; margin-left:8px; }
+  .tag.open { background:var(--warn-bg); color:var(--warn); }
+  .empty { padding:24px 16px; color:var(--muted); margin:0; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Patient registrations</h1><p id="status" role="status">Loading…</p></div>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search name or phone" aria-label="Search patients by name or phone">
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+  </header>
+  <div class="wrap" id="patients"></div>
+  <h2>Calls</h2>
+  <div id="calls"></div>
+</main>
+<script>
+// All values are inserted with textContent, so caller-supplied text cannot run as HTML.
+const $ = id => document.getElementById(id);
+let patients = [], apiKey = "";
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const phone = p => p ? `(${p.slice(0,3)}) ${p.slice(3,6)}-${p.slice(6)}` : "";
+const when = t => new Date(t).toLocaleString([], { dateStyle:"medium", timeStyle:"short" });
+
+async function load(path) {
+  let res = await fetch(path, { headers: apiKey ? { "X-API-Key": apiKey } : {} });
+  if (res.status === 401) {
+    apiKey = prompt("This server needs an API key") || "";
+    res = await fetch(path, { headers: { "X-API-Key": apiKey } });
+  }
+  const body = await res.json();
+  if (body.error) throw new Error(body.error.message);
+  return body.data;
+}
+function cell(main, sub, cls) { const td = el("td", main || "—", cls); if (sub) td.append(el("small", sub)); return td; }
+function showPatients() {
+  const q = $("search").value.trim().toLowerCase(), digits = q.replace(/\D/g, "");
+  const rows = patients.filter(p => !q || `${p.first_name} ${p.last_name}`.toLowerCase().includes(q) || (digits && p.phone_number.includes(digits)));
+  if (!rows.length) return $("patients").replaceChildren(el("p", q ? "No patients match that search." : "No patients yet. Call the number to register one.", "empty"));
+  const table = el("table"), head = el("tr");
+  ["Patient", "Born", "Contact", "Address", "Insurance", "Emergency contact", "Registered"].forEach(h => head.append(el("th", h)));
+  const thead = el("thead"), tbody = el("tbody"); thead.append(head);
+  rows.forEach(p => {
+    const tr = el("tr");
+    tr.append(
+      cell(`${p.first_name} ${p.last_name}`, `${p.sex}, ${p.preferred_language}`),
+      cell(p.date_of_birth, null, "nowrap"),
+      cell(phone(p.phone_number), p.email, "nowrap"),
+      cell([p.address_line_1, p.address_line_2].filter(Boolean).join(", "), `${p.city}, ${p.state} ${p.zip_code}`),
+      cell(p.insurance_provider, p.insurance_member_id),
+      cell(p.emergency_contact_name, phone(p.emergency_contact_phone)),
+      cell(when(p.created_at), null, "nowrap"));
+    tbody.append(tr);
+  });
+  table.append(thead, tbody); $("patients").replaceChildren(table);
+}
+function showCalls(calls) {
+  if (!calls.length) return $("calls").replaceChildren(el("p", "No calls yet. Transcripts appear here after each call."));
+  $("calls").replaceChildren(...calls.map(c => {
+    const d = el("details"), s = el("summary"), p = patients.find(x => x.patient_id === c.patient_id);
+    const name = p ? `${p.first_name} ${p.last_name}` : [c.draft.first_name, c.draft.last_name].filter(Boolean).join(" ") || "Unknown caller";
+    s.append(`${name}, ${when(c.created_at)}`, el("span", c.patient_id ? "Saved" : c.ended_at ? "Not completed" : "In progress", c.patient_id ? "tag" : "tag open"));
+    d.append(s); if (c.summary) d.append(el("p", c.summary));
+    d.append(el("pre", c.transcript || "No transcript yet.")); return d;
+  }));
+}
+async function refresh() {
+  try {
+    patients = await load("/patients"); const calls = await load("/calls");
+    showPatients(); showCalls(calls);
+    $("status").textContent = `${patients.length} ${patients.length === 1 ? "patient" : "patients"}, ${calls.length} ${calls.length === 1 ? "call" : "calls"}`;
+  } catch (e) { $("status").textContent = `Could not load data: ${e.message}`; }
+}
+$("search").addEventListener("input", showPatients);
+$("refresh").addEventListener("click", refresh);
+refresh();
+</script>
+</body>
+</html>
