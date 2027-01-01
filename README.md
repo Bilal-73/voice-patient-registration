@@ -52,8 +52,8 @@ layer (`app/service.py`), so a record saved by phone follows the same rules as o
 - **GPT-4.1 through Vapi**: chosen for tool calling. Change it with `VAPI_LLM_MODEL`.
 - **Deepgram Nova-3 (multilingual) and a Vapi multilingual voice**: allow switching to Spanish.
 - **FastAPI and Pydantic**: typed validation with errors per field, plus generated API docs.
-- **SQLAlchemy with SQLite**: one file on a persistent volume is enough here. Setting
-  `DATABASE_URL` switches to PostgreSQL.
+- **PostgreSQL in production, SQLite locally**: Render's free web services have no persistent
+  disk, so records live in PostgreSQL. SQLAlchemy lets local development and tests use SQLite.
 
 ## Run locally
 
@@ -70,14 +70,13 @@ uvicorn app.main:app --reload
 
 Open http://localhost:8000/dashboard.
 
-## Deploy
+## Deploy (Render, free)
 
-1. Push this repository to GitHub. In Railway, create a project from it. It uses the `Dockerfile`.
-2. Attach a **volume** to the service with mount path `/data`. Without it, data is lost on redeploy.
-3. Add the variable `VAPI_WEBHOOK_SECRET` (a long random string) and deploy.
-4. Generate a public domain under Settings > Networking.
-5. Open `/health`. `persistent_storage` and `voice_webhook_configured` should both be `true`.
-6. In your local `.env`, set `VAPI_API_KEY` (Vapi private key), `PUBLIC_BASE_URL` and the same
+1. In Render, choose **New > Blueprint** and select this repository. `render.yaml` defines the web
+   service and a PostgreSQL database.
+2. Enter `VAPI_WEBHOOK_SECRET` (a long random string) when asked, then apply.
+3. Open `/health`. `persistent_storage` and `voice_webhook_configured` should both be `true`.
+4. In your local `.env`, set `VAPI_API_KEY` (Vapi private key), `PUBLIC_BASE_URL` and the same
    `VAPI_WEBHOOK_SECRET`, then run:
 
 ```bash
@@ -86,6 +85,8 @@ python -m scripts.setup_vapi
 
 It checks the server, creates the assistant and prints the phone number. Run it again after
 changing the prompt.
+
+`railway.json` is included for Railway. There, attach a volume at `/data` to use SQLite.
 
 ## Environment variables
 
@@ -144,7 +145,10 @@ would have to be removed or redacted for real patients.
 - The API and dashboard are open unless `API_KEY` is set, so reviewers can test them easily.
 - Names may contain single spaces ("De La Cruz"), slightly looser than the written rule.
 - A date of birth is a weak identity check for phone updates. Real use needs a stronger one.
-- SQLite limits the service to one instance. Use PostgreSQL to scale out.
+- Render's free web service sleeps when idle and takes about a minute to wake. Vapi's
+  `status-update` at the start of a call wakes it while the caller is still giving their name. If
+  a tool call still times out, the agent speaks a fallback line.
+- Render's free PostgreSQL database expires after 30 days.
 - Tables are created at startup. There are no migrations yet.
 - Free Vapi numbers are intended for callers in the US.
 
