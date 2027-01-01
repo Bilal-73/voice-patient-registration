@@ -93,8 +93,17 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
             "messages": [{"role": "system", "content": SYSTEM_PROMPT}],
             "tools": tools,
         },
-        # Both are multilingual so the agent can switch to Spanish mid-call.
-        "transcriber": {"provider": "deepgram", "model": "nova-3", "language": "multi"},
+        # Flux decides when the caller has finished from what they said, not just from silence.
+        # The high threshold stops the agent cutting in while someone reads out digits or
+        # spells a name. Limiting languages keeps accents from being heard as a third language.
+        "transcriber": {
+            "provider": "deepgram",
+            "model": "flux-general-multi",
+            "languages": ["en", "es"],
+            "eotThreshold": 0.8,
+            "eotTimeoutMs": 4000,
+        },
+        # Multilingual voice, so the agent can switch to Spanish mid-call.
         "voice": {"provider": "vapi", "voiceId": "Savannah", "version": 2, "language": "auto"},
         "server": server,
         # status-update arrives as the call starts, which wakes a sleeping free-tier server
