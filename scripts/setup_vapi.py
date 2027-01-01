@@ -95,7 +95,7 @@ def main() -> None:
     api_key = require("VAPI_API_KEY")
     base_url = require("PUBLIC_BASE_URL").rstrip("/")
     secret = require("VAPI_WEBHOOK_SECRET")
-    model = os.getenv("VAPI_LLM_MODEL", "").strip() or "gpt-4.1"
+    model = os.getenv("VAPI_LLM_MODEL", "").strip() or "gpt-5.6-luna"
 
     check_server(base_url, secret)
     print("Server reachable and secret matches.")
