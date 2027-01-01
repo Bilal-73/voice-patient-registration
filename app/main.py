@@ -30,7 +30,7 @@ async def lifespan(_app: FastAPI):
         with SessionLocal() as session:
             seed_if_empty(session)
     if config.storage_may_be_ephemeral():
-        logger.warning("SQLite without a Railway volume: patients will be LOST on redeploy.")
+        logger.warning("SQLite on temporary disk: patients will be LOST on redeploy. Set DATABASE_URL.")
     if not config.webhook_secret():
         logger.warning("VAPI_WEBHOOK_SECRET is not set: voice webhooks will be rejected.")
     yield

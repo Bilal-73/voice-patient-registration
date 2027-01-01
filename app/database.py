@@ -37,7 +37,9 @@ def utc_now() -> datetime:
 
 def build_engine(url: str):
     if not url.startswith("sqlite"):
-        return create_engine(url, pool_pre_ping=True)
+        # Hosted Postgres often sits behind a transaction pooler, where psycopg's automatic
+        # prepared statements break, so they are turned off.
+        return create_engine(url, pool_pre_ping=True, connect_args={"prepare_threshold": None})
 
     engine = create_engine(url, connect_args={"check_same_thread": False, "timeout": 10})
 

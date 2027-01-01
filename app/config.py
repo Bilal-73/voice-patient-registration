@@ -22,9 +22,10 @@ def database_url() -> str:
 
 
 def storage_may_be_ephemeral() -> bool:
-    """True when running on Railway with SQLite but no volume: data would be lost on redeploy."""
+    """True when SQLite is used on a host whose disk does not survive a redeploy."""
+    hosted = any(os.getenv(name) for name in ("VERCEL", "RENDER", "RAILWAY_ENVIRONMENT_NAME"))
     return bool(
-        os.getenv("RAILWAY_ENVIRONMENT_NAME")
+        hosted
         and database_url().startswith("sqlite")
         and not os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
     )
