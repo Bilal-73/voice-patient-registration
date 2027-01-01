@@ -2,7 +2,7 @@ import os
 import tempfile
 
 # Must be set before the app is imported.
-os.environ["DATABASE_URL"] = f"sqlite:///{tempfile.mkdtemp()}/test.db"
+os.environ["DATABASE_URL"] = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tempfile.mkdtemp()}/test.db"
 os.environ["VAPI_WEBHOOK_SECRET"] = "test-secret"
 os.environ["SEED_DEMO_DATA"] = "false"
 os.environ["API_KEY"] = ""
