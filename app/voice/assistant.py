@@ -38,7 +38,7 @@ CONFIRMED = {
 
 
 def _tool(name: str, description: str, properties: dict, required: list[str], server: dict,
-          on_failure: str) -> dict:
+          on_failure: str, on_start: str = "") -> dict:
     return {
         "type": "function",
         "function": {
@@ -47,8 +47,12 @@ def _tool(name: str, description: str, properties: dict, required: list[str], se
             "parameters": {"type": "object", "properties": properties, "required": required},
         },
         "server": server,
-        # Spoken by Vapi if our server cannot be reached at all.
-        "messages": [{"type": "request-failed", "content": on_failure}],
+        "messages": [
+            # Empty means silent. Without it, Vapi says "Give me a moment" on every call.
+            {"type": "request-start", "content": on_start},
+            # Spoken by Vapi if our server cannot be reached at all.
+            {"type": "request-failed", "content": on_failure},
+        ],
     }
 
 
@@ -62,6 +66,7 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
     save_failed = (
         "I'm sorry, I'm having trouble reaching our system, so your details aren't saved yet."
     )
+    saving = "Great, let me save that."
     tools = [
         _tool("validate_fields", "Check newly collected details. Send only the new ones.",
               PATIENT_FIELDS, [], server, check_failed),
@@ -70,7 +75,7 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
               check_failed),
         _tool("create_patient", "Save a new patient after the caller confirmed the read-back.",
               {**PATIENT_FIELDS, "caller_confirmed": CONFIRMED},
-              [*REQUIRED_FIELDS, "caller_confirmed"], server, save_failed),
+              [*REQUIRED_FIELDS, "caller_confirmed"], server, save_failed, saving),
         _tool("update_patient", "Update an existing patient. Send only the changed fields.",
               {
                   "patient_id": _string("patient_id from lookup_patient"),
@@ -79,7 +84,8 @@ def build_assistant(base_url: str, secret: str, model: str) -> dict:
                   **PATIENT_FIELDS,
                   "caller_confirmed": CONFIRMED,
               },
-              ["patient_id", "verify_date_of_birth", "caller_confirmed"], server, save_failed),
+              ["patient_id", "verify_date_of_birth", "caller_confirmed"], server, save_failed,
+              saving),
         _tool("start_over", "Discard everything collected when the caller wants to start over.",
               {}, [], server, check_failed),
         {"type": "endCall"},

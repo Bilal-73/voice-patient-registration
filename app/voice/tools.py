@@ -69,14 +69,14 @@ def validate_fields(session: Session, call_id: str, args: dict) -> dict:
         session.rollback()
         logger.exception("Could not save draft call_id=%s", call_id)
 
+    result = {"status": "invalid" if invalid else "valid", "accepted": accepted}
+    if "last_name" in accepted:
+        # Given as letters so the agent reads back what is stored, not what it thinks it heard.
+        result["last_name_letters"] = ", ".join(accepted["last_name"].upper())
     if invalid:
-        return {
-            "status": "invalid",
-            "invalid_fields": invalid,
-            "accepted": accepted,
-            "instruction": "Ask the caller again for the invalid fields only.",
-        }
-    return {"status": "valid", "accepted": accepted}
+        result["invalid_fields"] = invalid
+        result["instruction"] = "Ask the caller again for the invalid fields only."
+    return result
 
 
 def lookup_patient(session: Session, call_id: str, args: dict) -> dict:
